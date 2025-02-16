@@ -81,7 +81,7 @@ public class WeatherController : ControllerBase
 ```
 
 ## The OAuth API
-The OAuth2 authenticated API uses an even more easy setup (and is similar to the BFF). It uses OAuth2 bearer authentication which is configured in the `Program.cs` (via an extension method in the `DLW.BFF.Template.Core` project)
+The OAuth2 authenticated API uses an even more easy setup (and is similar to the BFF). It uses OAuth2 bearer authentication which is configured in the `Program.cs` (via an extension method in the `DLW.BFF.Template.Core` project). This project uses only sample controller which returns some sample weater data. 
 
 ```C#
 // Create the Web Application builder and add the required services
@@ -97,4 +97,38 @@ builder.Services.AddSwagger(builder.Configuration, typeof(Program).Assembly.GetN
 builder.Services.AddOAuthTokenAuthentication(builder.Configuration);
 ```
 
-This project uses only sample controller which returns some sample weater data. 
+## The Front-End
+The front-end application is a React + Typescript application (using vite.js). The most important part here is the setup in the `vite.config.ts` file.
+As you can see in the server config, there are some rules to override the page routing so that all call to the API and Sign-in end-point are directed at the BFF. 
+
+```TypeScript
+export default defineConfig({
+    plugins: [plugin()],
+    resolve: {
+        alias: {
+            "@": fileURLToPath(new URL("./src", import.meta.url))
+        }
+    },
+    server: {
+        proxy: {
+            "^/api": {
+                target,
+                secure: false
+            },
+            "^/microsoftidentity": {
+                target,
+                secure: false
+            },
+            "^/signin-oidc": {
+                target,
+                secure: false
+            }
+        },
+        port: 57943,
+        https: {
+            key: fs.readFileSync(keyFilePath),
+            cert: fs.readFileSync(certFilePath),
+        }
+    }
+})
+```
