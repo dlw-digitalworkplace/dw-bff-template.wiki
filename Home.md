@@ -163,3 +163,44 @@ Next to that, when the App is loaded, an API call to the BFF is made to check if
     window.location.href = "microsoftidentity/account/signin?redirectUrl=" + window.location.pathname;
   }
 ```
+
+## Running the sample
+To run the sample, you will first need to do some configuration, starting with an APP registration. When creating the app registration, make sure to do the following:
+* Under Authentication, make sure you have a Web platform configured with the following redirect URLs
+   * https://localhost:7057/signin-oidc
+   * https://localhost:7289/swagger/oauth2-redirect.html --> only needed if you want to test the API with Swagger
+* Under Authentication, make sure you have ID tokens enabled (And also Access token if you want to test the API with Swagger)
+* Under the Expose an API, make sure you have an `access_as_user` scopre defined.
+
+When you have this app registration, fill in the details in you user secrets (in Visual Studio, right click the API or BFF project and select `Manage user secrets`. Fill in the following details.
+
+```JSON
+{
+  "AzureAd": {
+    "Instance": "https://login.microsoftonline.com/",
+    "TenantId": "YOUR_TENANT_ID",
+    "ClientId": "YOUR_CLIENT_ID",
+    "Scopes": "access_as_user",
+    "Audience": "api://YOUR_CLIENT_ID",
+    "Domain": "YOUR_TENANT_NAME.onmicrosoft.com",
+    "CallbackPath": "/signin-oidc",
+    "SignedOutCallbackPath": "/signout-callback-oidc",
+    "ClientCertificates": [
+      {
+        "SourceType": "StoreWithThumbprint",
+        "CertificateStorePath": "CurrentUser/My",
+        "CertificateThumbprint": "YOUR_CERTIFICATE_THUMBPRINT" // Or you can use secret as well
+      }
+    ]
+  },
+  "DownstreamAPI": {
+    "BaseUrl": "https://localhost:7289",
+    "Scopes": [ "api://YOUR_CLIENT_ID/access_as_user" ]
+  }
+}
+```
+When these user secrets are filled in correctly, you can hit F5 in visual studio, to run the application. The following will happen:
+* If it is the first time, all the front-end packages will be installed (using npm)
+* The BFF swagger will open in the browser
+* The API swagger will open in the browser
+* The `npm run dev` command will be started in a terminal (you can find the URL of the fron-end there)
