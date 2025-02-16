@@ -79,3 +79,22 @@ public class WeatherController : ControllerBase
     }
 }
 ```
+
+## The OAuth API
+The OAuth2 authenticated API uses an even more easy setup (and is similar to the BFF). It uses OAuth2 bearer authentication which is configured in the `Program.cs` (via an extension method in the `DLW.BFF.Template.Core` project)
+
+```C#
+// Create the Web Application builder and add the required services
+var builder = WebApplication.CreateBuilder(args);
+
+// Add the API controllers
+builder.Services.AddControllers();
+
+// Add the Swagger services
+builder.Services.AddSwagger(builder.Configuration, typeof(Program).Assembly.GetName().Name);
+
+// Add services to the container.
+builder.Services.AddOAuthTokenAuthentication(builder.Configuration);
+```
+
+This project uses only sample controller which returns some sample weater data. 
