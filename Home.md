@@ -132,3 +132,34 @@ export default defineConfig({
     }
 })
 ```
+
+Next to that, when the App is loaded, an API call to the BFF is made to check if a user is authenticated or not. If not, the user is redirected to the `microsoftidentity/account/signin` page (which is provided by the `AddMicrosoftIdentityUI()` extension method in the BFF). 
+```TypeScript
+  // Check if the user is authenticated
+  React.useEffect(() => {
+      // Self-invoking async function to check if the user is authenticated
+      (async () => {
+          try {
+            const response = await fetch("/api/user");
+            if (!response.ok) {
+              throw new Error(`HTTP error! status: ${response.status}`);
+            }
+            const user: SessionUser = await response.json();
+            setSessionUser(user);
+            setIsLoading(false);
+          } catch (error) {
+              setLoadingError((error as Error).message);
+              setIsLoading(false);
+          }
+      })();
+  }, []);
+
+  // some more code
+  
+  // Redirect the user to the login page if they are not authenticated
+  if (sessionUser.isAuthenticated) {
+    return <Weather sessionUser={sessionUser} />;
+  } else {
+    window.location.href = "microsoftidentity/account/signin?redirectUrl=" + window.location.pathname;
+  }
+```
