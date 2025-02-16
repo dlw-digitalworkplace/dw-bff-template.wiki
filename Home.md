@@ -7,10 +7,9 @@ This is a starter application for a Backend-for-Frontend (BFF) architecture. It 
 
 The code base itself is pretty straight forward and extended from the default `React and ASP.NET Core` Visual Studio template. When running the sample it will authenticate the user, and make a sample `Weather` API call.
 
-## About the code
-This section explains the different parts of the template code base.
+## The BFF
 
-### BFF
+### Setup
 The solution contains a `.BFF` project which contains the basic BFF setup. It is a pretty straight forward setup
 In the `Program.cs`, the basic setup is done (see code block below)
 * It uses the `.AddControllers` for the basic MVC services setup of Web APIs
@@ -33,3 +32,50 @@ builder.Services.AddCookieAuthentication(builder.Configuration);
 This BFF contains 2 controllers:
 1. A sample `WeatherController` which will call the 'real' downstream API (see later section)
 2. An anonymous `UserController` to identify if a user is authenticated or not
+
+### Calling the downstream API
+Calling the OAuth2 secured downstream API is handled in the `WeatherController`. To setup the downstream calling, some setup is needed within the Authentication setup. This is done in the `AddCookieAuthentication` extension method.
+1. First the `EnableTokenAcquisitionToCallDownstreamApi()` method needs to be called
+2. The `AddDownstreamApi()` method enables dependency injection of the Downstream API. In this case only one downstream API is defined called `DownstreamAPI` (Multiple are possible however)
+3. A memory cache is defined for the downstream API tokens for performance.
+
+```C#
+services
+    .AddMicrosoftIdentityWebAppAuthentication(configuration)
+    .EnableTokenAcquisitionToCallDownstreamApi()
+    .AddDownstreamApi("DownstreamAPI", configuration.GetSection("DownstreamAPI"))
+    .AddInMemoryTokenCaches();
+```
+
+With this setup it is possible to call the Downstream API using the IDownstreamAPI interface.
+In the `WeatherController`, the IDownstreamAPI is injected and then used inthe `/get` endpoint.
+It uses the `CallApiForUserAsync()` method to actually call the downtream api. Token management and authentication is all handled by the framework. 
+The method defines some options for the method type and URL to be used. 
+
+```C#
+[ApiController]
+[Authorize]
+[Route("api/[controller]")]
+public class WeatherController : ControllerBase
+{
+    private readonly IDownstreamApi _downstreamApi;
+
+    public WeatherController(IDownstreamApi downstreamApi)
+    {
+        _downstreamApi = downstreamApi;
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Get()
+    {
+        var data = await _downstreamApi.CallApiForUserAsync<string[]>(
+            "DownstreamAPI",
+            options => { 
+                options.HttpMethod = "GET";
+                options.RelativePath = "api/WeatherForecast";
+            }
+        );
+        return Ok(data);
+    }
+}
+```
